@@ -1,0 +1,30 @@
+name: Unpack upload
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the uploaded zip into the repo
+        run: |
+          ls -la mercusuar-kit.zip
+          unzip -o mercusuar-kit.zip
+          rm mercusuar-kit.zip
+          test -f src/videos/05_mercusuar/timeline.ts && echo "story OK" || (echo "story MISSING"; exit 1)
+          test -f public/05_mercusuar/vo_track.mp3 && echo "vo_track OK" || (echo "vo_track MISSING"; exit 1)
+      - name: Commit the unpacked tree (never workflow files)
+        run: |
+          git config user.name "mercusuar-kit-upload"
+          git config user.email "upload@local"
+          git add -A
+          git reset -q .github/workflows/render-mercusuar.yml 2>/dev/null || true
+          git checkout -- .github/workflows/render-mercusuar.yml 2>/dev/null || true
+          git commit -m "Stock KIT (05_mercusuar)" || echo "nothing to commit"
+          git push
